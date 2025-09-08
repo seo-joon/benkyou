@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>benkyou | home</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .bg-reactive{position:fixed;inset:0;z-index:0;pointer-events:none;background:#f8fafc;overflow:hidden}
+    .blob{position:absolute;left:calc(50% - 35vmax);top:calc(50% - 35vmax);width:70vmax;height:70vmax;border-radius:9999px;filter:blur(70px);opacity:.65}
+    .b1{background:radial-gradient(circle,rgba(99,102,241,.18) 0%,rgba(99,102,241,0) 60%)}
+    .b2{background:radial-gradient(circle,rgba(34,197,94,.16) 0%,rgba(34,197,94,0) 60%);mix-blend-mode:multiply}
+    @media (prefers-color-scheme: dark){
+      body{background:#0b1220}
+      .bg-reactive{background:#0b1220}
+      .b1{background:radial-gradient(circle,rgba(99,102,241,.35) 0%,rgba(99,102,241,0) 60%)}
+      .b2{background:radial-gradient(circle,rgba(45,212,191,.16) 0%,rgba(45,212,191,0) 60%)}
+    }
+  </style>
+</head>
+<body class="min-h-screen text-slate-800 flex flex-col">
+  <div class="bg-reactive" aria-hidden="true">
+    <div class="blob b1"></div>
+    <div class="blob b2"></div>
+  </div>
+
+  <header class="relative z-10 p-4 flex justify-between items-center bg-white/80 backdrop-blur border-b">
+    <h1 class="text-xl font-bold">benkyou.</h1>
+    <form method="post" action="/logout">
+      <button class="text-red-600 hover:underline text-sm">Logout</button>
+    </form>
+  </header>
+
+  <main class="relative z-10 flex-1 p-6">
+    <h2 class="text-2xl font-semibold mb-4">Welcome home!</h2>
+    <p class="text-slate-600">This is your new dashboard. You can put quick links, updates, or personalised content here.</p>
+    <div class="mt-6">
+      <a href="/learn.html" class="px-4 py-2 rounded-md bg-blue-600 text-white text-sm font-semibold">Go to Learn</a>
+    </div>
+  </main>
+</body>
+</html>

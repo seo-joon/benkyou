@@ -78,36 +78,60 @@ def match_concepts(text: str):
                 break
     return sorted(matched)
 
-# --- landing & guards ---
+# ------------------------
+# Landing & route guards
+# ------------------------
 @app.get("/")
 def landing(request: Request):
     u = request.session.get("user")
     if not u:
         return RedirectResponse("/login.html", status_code=302)
-    if u.get("login", "").lower() == "newuser":
+    if not u.get("onboarded", False):
         return RedirectResponse("/onboarding.html", status_code=302)
-    return RedirectResponse("/learn.html", status_code=302)
+    return RedirectResponse("/home.html", status_code=302)
+
+@app.get("/login")
+def login_get(request: Request):
+    u = request.session.get("user")
+    if u:
+        if not u.get("onboarded", False):
+            return RedirectResponse("/onboarding.html", status_code=302)
+        return RedirectResponse("/home.html", status_code=302)
+    return FileResponse(str(STATIC_DIR / "login.html"))
+
+@app.get("/onboarding.html")
+def serve_onboarding(request: Request):
+    u = request.session.get("user")
+    if not u:
+        return RedirectResponse("/login.html", status_code=302)
+    # If already onboarded, skip this page
+    if u.get("onboarded", False):
+        return RedirectResponse("/home.html", status_code=302)
+    return FileResponse(str(STATIC_DIR / "onboarding.html"))
+
+@app.get("/home.html")
+def serve_home(request: Request):
+    u = request.session.get("user")
+    if not u:
+        return RedirectResponse("/login.html", status_code=302)
+    # If not onboarded yet, force onboarding first
+    if not u.get("onboarded", False):
+        return RedirectResponse("/onboarding.html", status_code=302)
+    return FileResponse(str(STATIC_DIR / "home.html"))
 
 @app.get("/learn.html")
 def serve_learn(request: Request):
     u = request.session.get("user")
     if not u:
         return RedirectResponse("/login.html", status_code=302)
+    # Optional: require onboarding before learn
+    if not u.get("onboarded", False):
+        return RedirectResponse("/onboarding.html", status_code=302)
     return FileResponse(str(STATIC_DIR / "learn.html"))
 
-# When you visit /login directly:
-# - if logged in -> route to onboarding/learn
-# - else -> show login page
-@app.get("/login")
-def login_get(request: Request):
-    u = request.session.get("user")
-    if u:
-        if u.get("login", "").lower() == "newuser":
-            return RedirectResponse("/onboarding.html", status_code=302)
-        return RedirectResponse("/learn.html", status_code=302)
-    return FileResponse(str(STATIC_DIR / "login.html"))
-
-# --- login ---
+# ------------------------
+# Auth
+# ------------------------
 # Accept both /login and /auth/login for POST
 @app.post("/login")
 @app.post("/auth/login")
@@ -116,16 +140,17 @@ async def auth_login(
     username: str = Form(...),
     password: str = Form(...),
 ):
-    # "newuser" gets sent to onboarding, simulating new user experience
+    # "newuser" goes to onboarding (needs onboarding)
     if username.lower() == "newuser":
-        request.session["user"] = {"login": username, "name": username}
+        request.session["user"] = {"login": username, "name": username, "onboarded": False}
         return RedirectResponse("/onboarding.html", status_code=303)
 
     # Fixed creds: admin / terry
     if username == "admin" and password == "terry":
-        request.session["user"] = {"login": username, "name": username}
-        return RedirectResponse("/learn.html", status_code=303)
+        request.session["user"] = {"login": username, "name": username, "onboarded": True}
+        return RedirectResponse("/home.html", status_code=303)
 
+    # Invalid
     return RedirectResponse("/login.html?error=1", status_code=303)
 
 @app.post("/logout")
@@ -139,7 +164,21 @@ def session(request: Request):
     u = request.session.get("user")
     return {"authenticated": bool(u), "user": u}
 
-# --- API ---
+# ------------------------
+# Onboarding completion
+# ------------------------
+@app.post("/api/onboarding/complete")
+def complete_onboarding(request: Request):
+    u = request.session.get("user")
+    if not u:
+        return RedirectResponse("/login.html", status_code=303)
+    u["onboarded"] = True
+    request.session["user"] = u
+    return RedirectResponse("/home.html", status_code=303)
+
+# ------------------------
+# Content APIs
+# ------------------------
 @app.get("/api/concepts")
 def list_concepts(track: Optional[str] = Query(None, description="commerce or arts")):
     if track in ("commerce", "arts"):
@@ -182,13 +221,14 @@ def examples(
                 published = published.replace(tzinfo=timezone.utc)
             if published and published < cutoff:
                 continue
+            clean = strip_html(summary)
             results.append({
                 "source": source_name,
                 "title": title,
                 "url": e.get("link"),
                 "published": published.isoformat() if published else None,
                 "concepts": concepts,
-                "summary": strip_html(summary)[:300] + ("…" if len(strip_html(summary)) > 300 else ""),
+                "summary": clean[:300] + ("…" if len(clean) > 300 else ""),
             })
     results.sort(key=lambda x: (x["published"] or "", x["title"] or ""), reverse=True)
     return results[:limit]

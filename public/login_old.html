@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>benkyou | sign in</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    .bg-reactive{position:fixed;inset:0;z-index:0;pointer-events:none;background:#f8fafc;overflow:hidden}
+    .blob{position:absolute;left:calc(50% - 35vmax);top:calc(50% - 35vmax);width:70vmax;height:70vmax;border-radius:9999px;filter:blur(70px);opacity:.65;will-change:transform}
+    .b1{background:radial-gradient(circle,rgba(99,102,241,.18) 0%,rgba(99,102,241,0) 60%)}
+    .b2{background:radial-gradient(circle,rgba(34,197,94,.16) 0%,rgba(34,197,94,0) 60%);mix-blend-mode:multiply}
+    @media (prefers-color-scheme: dark){
+      body{background:#0b1220}
+      .bg-reactive{background:#0b1220}
+      .b1{background:radial-gradient(circle,rgba(99,102,241,.35) 0%,rgba(99,102,241,0) 60%)}
+      .b2{background:radial-gradient(circle,rgba(45,212,191,.16) 0%,rgba(45,212,191,0) 60%)}
+    }
+    .tilt-wrap{perspective:1000px}
+    .tilt{transform-style:preserve-3d;transition:transform .18s ease, box-shadow .18s ease}
+  </style>
+  
+</head>
+
+<body class="min-h-screen text-slate-800 grid place-items-center p-6">
+
+  <!-- simple, reactive background -->
+  <div class="bg-reactive" aria-hidden="true">
+    <div class="blob b1"></div>
+    <div class="blob b2"></div>
+  </div>
+
+  <form method="post" action="/auth/login"
+        class="relative z-10 w-full max-w-sm rounded-xl border bg-white p-5 shadow">
+    <h1 class="text-xl font-bold mb-4">ben-kyou.</h1>
+
+    <label class="block mb-3 text-sm">
+      <span class="text-slate-600 text-xs">Username</span>
+      <input name="username" value="admin" class="mt-1 w-full rounded-md border p-2 text-sm" required />
+    </label>
+
+    <label class="block mb-4 text-sm">
+      <span class="text-slate-600 text-xs">Password</span>
+      <input type="password" name="password" value="admin" class="mt-1 w-full rounded-md border p-2 text-sm" required />
+    </label>
+
+    <button class="w-full px-4 py-2 rounded-md bg-blue-600 text-white text-sm font-semibold">Sign in</button>
+
+    <p id="err" class="hidden mt-3 text-sm text-red-600">Invalid credentials.</p>
+    <p class="mt-3 text-xs text-slate-500">Use <code>admin</code> / <code>terry</code> (local only).</p>
+  </form>
+
+<script>
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!reduce) {
+    const b1=document.querySelector('.blob.b1');
+    const b2=document.querySelector('.blob.b2');
+    const card=document.querySelector('form');
+
+    let tx=0,ty=0, vx=0, vy=0, ax=0, ay=0;
+    let targetX=0, targetY=0, raf;
+
+    function onPointer(x,y){
+      const w=innerWidth||1, h=innerHeight||1;
+      const nx=(x/w-0.5), ny=(y/h-0.5);
+      targetX=nx*1; targetY=ny*1;
+    }
+
+    addEventListener('pointermove',e=>onPointer(e.clientX,e.clientY),{passive:true});
+    addEventListener('pointerdown',e=>onPointer(e.clientX,e.clientY),{passive:true});
+    addEventListener('touchmove',e=>{
+      const t=e.touches[0]; if(t) onPointer(t.clientX,t.clientY);
+    },{passive:true});
+
+    function loop(){
+      ax=(targetX-tx)*0.12; ay=(targetY-ty)*0.12;
+      vx=(vx+ax)*0.78; vy=(vy+ay)*0.78;
+      tx+=vx; ty+=vy;
+
+      const x1=tx*40*1.5, y1=ty*40*1.5;
+      const x2=-tx*28, y2=-ty*28;
+
+      b1.style.transform=`translate3d(${x1}px,${y1}px,0) scale(1.02)`;
+      b2.style.transform=`translate3d(${x2}px,${y2}px,0) scale(1.02)`;
+
+      if (card) {
+        const rx=ty*6, ry=-tx*8;
+        card.classList.add('tilt-wrap');
+        card.classList.add('tilt');
+        card.style.transform=`rotateX(${rx}deg) rotateY(${ry}deg) translateZ(0)`;
+      }
+      raf=requestAnimationFrame(loop);
+    }
+    raf=requestAnimationFrame(loop);
+
+    addEventListener('visibilitychange',()=>{ if(document.hidden) cancelAnimationFrame(raf); else raf=requestAnimationFrame(loop); });
+  }
+</script>
+
+</body>
+</html>
